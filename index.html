@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#434f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FORGE WMN">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>FORGE WMN — Home Strength</title>
+<style>
+:root{
+ --bg:#262626;--surface:#303030;--surface2:#383838;--line:#484848;
+ --text:#f3f5f4;--muted:#aeb5b3;--teal:#00c9b8;--teal2:#00a99d;
+ --deep:#075b5a;--aqua:#c1fff4;--lime:#d7ff64;--danger:#ff758f;
+ --safe-bottom:env(safe-area-inset-bottom,0px)
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + var(--safe-bottom));min-height:100vh}
+button,input{font:inherit}
+button{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:13px;padding:13px 15px;font-weight:700;cursor:pointer}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.4}
+.primary{background:var(--teal);border-color:var(--teal);color:#062321}
+.secondary{background:var(--deep);border-color:#087976;color:#e5fffa}
+.ghost{background:transparent}
+.danger{color:var(--danger)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 22px}
+.brand{font-size:27px;font-weight:950;letter-spacing:3px}.brand span{color:var(--lime)}
+.tag{font-size:10px;letter-spacing:1.8px;color:var(--muted)}
+h1{font-size:27px;line-height:1.15;margin:8px 0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:15px;margin:0}
+p{margin:8px 0}
+.small{font-size:12px;color:var(--muted)}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0}
+.daygrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.daybtn{text-align:left;min-height:82px;background:var(--surface);padding:15px}
+.daybtn strong{display:block;font-size:17px;margin-bottom:4px}
+.daybtn .small{color:var(--aqua)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.progress{height:7px;background:#484848;border-radius:20px;overflow:hidden;margin:13px 0}
+.progress>div{height:100%;background:linear-gradient(90deg,#007477,#00c9b8,#c1fff4);width:0%;transition:width .2s}
+.kicker{font-size:12px;letter-spacing:1.5px;font-weight:850;color:var(--teal)}
+.exercise-title{font-size:29px;line-height:1.12;margin:9px 0}
+.info{border-radius:50%;width:42px;height:42px;padding:0;background:#075b5a;border-color:#087976;color:var(--aqua);font-size:20px}
+.setcount{font-size:13px;color:var(--aqua)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+label{display:block;font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:750;margin-bottom:7px}
+input{width:100%;background:#242424;border:1px solid #555;color:var(--text);border-radius:12px;padding:16px 10px;text-align:center;font-size:24px;min-width:0}
+input:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+.done{width:100%;min-height:58px;font-size:17px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.actions button{min-height:52px}
+.queueitem{padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.queueitem:last-child{border:0}
+.queueitem.current{color:var(--teal);font-weight:800}
+.timer{font-size:34px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;margin:8px}
+.bottomnav{position:sticky;bottom:0;display:flex;gap:7px;background:#262626eF;padding:10px 0 calc(8px + var(--safe-bottom));margin:20px -16px -24px;padding-left:12px;padding-right:12px;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+.bottomnav button{flex:1;padding:11px 4px;font-size:12px;background:transparent;border-color:transparent;color:var(--muted)}
+.bottomnav button.active{background:#075b5a;color:var(--aqua);border-color:#087976}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:flex-end}
+.modal.open{display:flex}
+.sheet{width:100%;max-height:88vh;overflow:auto;background:#303030;border:1px solid #505050;border-radius:22px 22px 0 0;padding:21px 18px calc(22px + var(--safe-bottom))}
+.sheetart{height:180px;border-radius:16px;background:#262626;display:flex;align-items:center;justify-content:center;margin:15px 0;overflow:hidden}
+.sheetart svg{width:100%;height:100%;max-width:330px}
+.pill{display:inline-block;background:#075b5a;color:var(--aqua);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:800}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--surface2);padding:13px;border-radius:13px}
+.stat strong{display:block;font-size:22px;margin-top:5px}
+.logrow{padding:13px 0;border-bottom:1px solid var(--line)}
+.logrow:last-child{border:0}
+textarea{width:100%;background:#242424;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(min-width:650px){body{max-width:560px;margin:0 auto}.bottomnav{max-width:560px;margin-left:calc((560px - 100vw)/2);margin-right:calc((560px - 100vw)/2);padding-left:max(12px,calc((100vw - 560px)/2 + 12px));padding-right:max(12px,calc((100vw - 560px)/2 + 12px))}}
+
+.sheetart{height:auto;background:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:560px;margin:15px auto;overflow:visible}
+.sheetart figure{margin:0;min-width:0}
+.sheetart img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#1c1c1c;border-radius:10px}
+.sheetart figcaption{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.35}
+.sheetart figcaption strong{display:block;color:var(--text)}
+.sheetart .photo-note{grid-column:1/-1;margin:0}
+:root {
+ color-scheme:light;
+ --bg:#f6f0e8;
+ --surface:#fffaf4;
+ --surface2:#f4e6df;
+ --line:#ded1c5;
+ --text:#2b0e00;
+ --muted:#63574a;
+ --teal:#434f33;
+ --deep:#434f33;
+ --aqua:#525f41;
+ --lime:#c88596;
+ --danger:#9a3354;
+ --sage:#868f67;
+ --pink:#c88596;
+ --sand:#c4a683;
+ --caramel:#9a5e0b;
+}
+html{background:var(--bg)}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:19px 0 14px}
+.brand{font-family:Georgia,serif;font-size:26px;font-weight:normal;letter-spacing:1px}
+.brand span{color:#8b4560;font-style:italic}
+h1,h2,.exercise-title{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.025em}
+h1{font-size:35px}
+h2{font-size:25px}
+h3{letter-spacing:.035em}
+.card,.daybtn{border-radius:18px}
+.primary,.secondary{background:var(--deep);border-color:var(--deep);color:#fffaf4}
+button:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.info,.bottomnav button.active,.pill{background:#e5e9db;border-color:#ccd4bd;color:#434f33}
+input,textarea,#chartExercise{background:#fffdf9!important;color:var(--text)!important;border-color:var(--line)!important}
+.progress{background:#e7dad0}
+.progress>div{background:linear-gradient(90deg,#868f67,#434f33)}
+.sheet{background:var(--surface);border-color:var(--line)}
+.sheetart img{background:#e8e0d5}
+.bottomnav{background:#f6f0e8f5}
+.plan-hero{background:linear-gradient(120deg,#434f33,#546044);border-radius:22px;color:#fffaf4;padding:20px;margin-bottom:18px}
+.plan-hero h1{margin:4px 0 9px;font-size:clamp(35px,8vw,47px)}
+.plan-hero .kicker,.plan-hero .small{color:#f2e5d4}
+.plan-label{margin:0 0 8px;font-size:14px;font-weight:700;letter-spacing:0;color:var(--text)}
+.plan-selector{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.plan-selector button{padding:10px 4px;background:#fffaf4}
+.plan-selector button[aria-pressed=true]{background:#434f33;color:#fffaf4;border-color:#434f33}
+.plan-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:14px 0 8px}
+.plan-list{grid-template-columns:1fr;gap:8px}
+.plan-list .daybtn{min-height:68px;display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:11px;padding:10px 13px}
+.plan-list .daybtn strong{margin:0;font-size:16px}
+.plan-day{display:grid;place-items:center;height:40px;background:#f0dfdc;color:#69374a;border-radius:13px;font-size:12px;font-weight:800}
+.plan-state{color:var(--teal);font-size:12px}
+.plan-list .daybtn .small{display:block;color:var(--muted)}
+.plan-guidance summary{cursor:pointer;font-size:14px;font-weight:700}
+.plan-guidance a,.source-links a{color:var(--teal);text-underline-offset:3px}
+.easy-label{display:flex;align-items:center;gap:9px;margin:10px 0 0;font-size:14px;text-transform:none;letter-spacing:0;color:var(--text)}
+.easy-label input{width:20px;height:20px;accent-color:var(--deep);margin:0}
+#warmup{margin:14px 0 0}
+@media (min-width:650px){.bottomnav{margin-left:-16px;margin-right:-16px;padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">FORGE <span>WMN</span></div></header>
+
+<section id="home" class="screen active">
+ <div class="plan-hero">
+  <div class="kicker">30-MINUTE HOME STRENGTH</div>
+  <h1>Train for your week</h1>
+  <p class="small">Build strength with a routine you can keep coming back to.</p>
+ </div>
+ <label class="plan-label" id="planLabel">How many days can you train this week?</label>
+ <div class="plan-selector" role="group" aria-labelledby="planLabel">
+  <button type="button" data-frequency="3" onclick="choosePlan(3)">3 days</button>
+  <button type="button" data-frequency="4" onclick="choosePlan(4)">4 days</button>
+  <button type="button" data-frequency="5" onclick="choosePlan(5)">5 days</button>
+ </div>
+ <p class="small" id="planNote"></p>
+ <label class="easy-label"><input type="checkbox" id="easyWeek" onchange="chooseShorterSession(this.checked)"> One set per exercise</label>
+ <p class="small">Start here while you learn the movements. Switch to two sets when you feel ready.</p>
+ <div class="plan-progress">
+  <h3 id="weekLabel">This week</h3>
+  <span class="small" id="weeklyCount" aria-live="polite"></span>
+ </div>
+ <div class="daygrid plan-list" id="days"></div>
+ <details class="card plan-guidance">
+  <summary>How to start and progress</summary>
+  <p class="small">Allow up to 30 minutes. Spend 4–5 minutes rehearsing the first two exercises unloaded, then rest 60–90 seconds between working sets. Rest longer if you need it. Do both sides before logging a set for one-sided movements.</p>
+  <p class="small">Pick a load you can finish with about 2–3 good reps left. Once every set reaches the top of the range comfortably on two outings, try the smallest weight increase and start at the lower end of the range. Repeat an easy week whenever you need to.</p>
+  <p class="small">Use the 2 kg and 5 kg dumbbells or small jumps on the adjustables first. Use the 12 kg dumbbells, heavier kettlebell, vest or sandbag when the lighter load feels controlled.</p>
+  <p class="small">Train at a manageable effort while adjusting to tirzepatide. If nausea, dizziness or poor fluid intake is making you feel unwell, pause training. Ask your prescriber about ongoing symptoms and your plan for stopping treatment. A registered dietitian can help you meet your nutrition needs if your appetite is low.</p>
+  <p class="small">Resistance training supports muscle and bone strength. The app tracks training and recovery, and bone density requires clinical assessment.</p>
+  <p class="small"><a href="https://www.england.nhs.uk/long-read/tirzepatide-in-primary-care-for-weight-management-information-on-wraparound-care/" target="_blank" rel="noopener">NHS guidance on tirzepatide support</a><br><a href="https://theros.org.uk/information-and-support/exercise/exercise-for-bones/strength-exercise-to-help-make-your-bones-stronger/" target="_blank" rel="noopener">Royal Osteoporosis Society strength guidance</a></p>
+ </details>
+ <div class="card"><div class="top"><h3>REST TIMER</h3><span class="small">90 sec default</span></div><div class="timer" id="homeTimer">01:30</div><div class="actions"><button onclick="toggleTimer()">Start / pause</button><button onclick="resetTimer()">Reset</button></div></div>
+ <div class="card"><h3>RECENT SESSIONS</h3><div id="recent" class="small">No sessions yet.</div></div>
+</section>
+
+<section id="session" class="screen">
+ <div class="top"><button class="ghost" onclick="confirmLeave()">← Exit</button><span class="small" id="dayLabel">UPPER A</span></div>
+ <p class="small" id="warmup">Before the first set, take 4–5 minutes to rehearse the first two movements without weights.</p><div class="progress"><div id="bar"></div></div>
+ <div class="top"><span class="small" id="exercisePosition">Exercise 1 of 7</span><span class="setcount" id="setCount">Set 1 / 3</span></div>
+ <div class="top" style="margin-top:24px"><div class="kicker">CURRENT EXERCISE</div><button class="info" onclick="openInfo()" aria-label="Exercise information">i</button></div>
+ <h1 class="exercise-title" id="exerciseName">Incline dumbbell press</h1>
+ <div class="small" id="exerciseMeta">Chest · 8–12 reps</div>
+ <div class="card">
+  <div class="top"><h3>SET ENTRY</h3><span class="pill" id="targetReps">8–12 REPS</span></div>
+  <div class="fields">
+   <div id="loadField"><label for="weight">WEIGHT (KG)</label><input id="weight" type="number" min="0" step="0.5" inputmode="decimal"></div>
+   <div><label for="reps" id="repsLabel">REPS</label><input id="reps" type="number" min="0" step="1" inputmode="numeric"></div>
+  </div>
+  <p class="small" id="carryHint">Values carry forward from the previous set.</p>
+  <button class="primary done" onclick="completeSet()">DONE — COMPLETE SET</button>
+ </div>
+ <div class="actions">
+  <button class="secondary" onclick="comeBack()">↪ Come back</button>
+  <button onclick="skipExercise()">Skip exercise</button>
+ </div>
+ <div class="card"><div class="top"><h3>SESSION QUEUE</h3><span class="small" id="remaining"></span></div><div id="queue"></div></div>
+ <div class="card"><div class="top"><h3>REST TIMER</h3><span class="small">Adjust as needed</span></div><div class="timer" id="sessionTimer">01:30</div><div class="actions"><button onclick="toggleTimer()">Start / pause</button><button onclick="resetTimer()">Reset</button></div><div class="actions"><button onclick="setTimer(60)">60 sec</button><button onclick="setTimer(150)">150 sec</button></div></div>
+</section>
+
+<section id="summary" class="screen"><div class="kicker">SESSION SAVED</div><h1>Workout complete</h1><div class="card" id="summaryBody"></div><button class="primary done" onclick="goHome()">BACK TO HOME</button></section>
+
+<section id="logs" class="screen"><div class="kicker">YOUR TRAINING</div><h1>Workout history</h1><div class="card" id="history"></div><div class="card"><h3>Exercise progression</h3><select id="chartExercise" onchange="renderChart()" style="width:100%;margin-top:12px;background:#242424;color:white;border:1px solid #555;border-radius:10px;padding:12px"></select><div id="chart" class="small" style="margin-top:12px">Log sets to see progress.</div></div></section>
+
+<section id="progress" class="screen"><div class="kicker">LONG-TERM VIEW</div><h1>Progress & recovery</h1>
+ <div class="statgrid"><div class="stat"><span class="small">LATEST WEIGHT</span><strong id="latestWeight">—</strong></div><div class="stat"><span class="small">LATEST WAIST</span><strong id="latestWaist">—</strong></div><div class="stat"><span class="small">SESSIONS</span><strong id="totalSessions">0</strong></div><div class="stat"><span class="small">SETS LOGGED</span><strong id="totalSets">0</strong></div></div>
+ <div class="card"><h3>BODY MEASUREMENTS</h3><div class="fields"><div><label>WEIGHT KG</label><input id="bodyweight" type="number" step=".1" placeholder="73.5"></div><div><label>WAIST CM</label><input id="waist" type="number" step=".1" placeholder="82"></div></div><button class="primary done" onclick="saveMeasurements()">SAVE MEASUREMENTS</button><div id="measureHistory" class="small"></div></div>
+ <div class="card"><h3>RECOVERY CHECK-IN</h3><div class="fields"><div><label>FATIGUE / 10</label><input id="fatigue" type="number" min="1" max="10" value="5"></div><div><label>NECK PAIN / 10</label><input id="neck" type="number" min="0" max="10" value="0"></div><div><label>OTHER PAIN / 10</label><input id="pain" type="number" min="0" max="10" value="0"></div><div><label>SLEEP HOURS</label><input id="sleep" type="number" step=".5" placeholder="6"></div></div><button class="primary done" onclick="saveRecovery()">SAVE CHECK-IN</button><div id="recoveryHistory" class="small"></div></div>
+</section>
+
+<section id="settings" class="screen"><div class="kicker">APP SETTINGS</div><h1>Data & backup</h1><div class="card"><h3>BACK UP YOUR DATA</h3><p class="small">Export a JSON backup periodically. Import it if you move to another browser or device.</p><div class="actions"><button class="primary" onclick="exportData()">Export backup</button><button onclick="document.getElementById('importFile').click()">Import backup</button></div><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div><div class="card"><h3>ABOUT FORGE WMN</h3><p class="small">Your training and recovery data stays in this browser. Use a FORGE WMN backup to move your data to another device.</p></div></section>
+
+<nav class="bottomnav">
+ <button class="active" data-tab="home" onclick="showTab('home',this)">TRAIN</button>
+ <button data-tab="logs" onclick="showTab('logs',this)">LOGS</button>
+ <button data-tab="progress" onclick="showTab('progress',this)">PROGRESS</button>
+ <button data-tab="settings" onclick="showTab('settings',this)">DATA</button>
+</nav>
+
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" id="infoModal" onclick="if(event.target===this)closeInfo()"><div class="sheet">
+ <div class="top"><h2 id="infoTitle">Exercise information</h2><button id="closeInfoButton" onclick="closeInfo()" aria-label="Close exercise information">✕</button></div>
+ <div class="sheetart" id="infoArt"></div><p id="infoDescription"></p><p class="small" id="infoCue"></p>
+ <button class="primary done" onclick="closeInfo()">GOT IT</button>
+</div></div>
+
+<script>
+const MOVEMENTS = {
+ box:["Dumbbell box squat",2,8,12,"Legs · Sturdy chair and optional dumbbells","Sit back to tap a sturdy chair or bench, then stand tall. Start with bodyweight. Progress to two light dumbbells or a lightly loaded vest.","Keep the chair against a wall, feet flat and knees tracking with toes. Lower slowly and touch the seat without dropping onto it.","kg"],
+ squat:["Goblet squat",2,8,12,"Legs · Dumbbell or kettlebell","Hold one weight close to your chest. Sit down between your hips to a comfortable depth, then stand. Start with a light dumbbell or a 6 kg kettlebell when ready.","Keep your whole foot planted. Progress in small steps. The 10 kg kettlebell and heavier dumbbells are later options. Use the 20 kg sandbag in a close bear hug only after you can control a similar load and pick it up comfortably.","kg"],
+ hinge:["Dumbbell hip hinge",2,8,12,"Hamstrings & glutes · Dumbbells","Keep a soft bend in the knees and send your hips back. Let the weights follow the front of your legs, then stand tall. Learn the movement unloaded first.","Stop when you feel your hamstrings tighten or you can no longer keep the weights close and your back steady. Depth can be as shallow as just above the knees.","kg"],
+ floor:["Dumbbell floor press",2,8,12,"Chest & arms · Dumbbells","Lie on the floor with knees bent and feet down. Press two light dumbbells above your chest. Lower until your upper arms gently meet the floor.","Use 2 kg dumbbells if comfortable, or rehearse unloaded. Keep wrists over elbows and elbows slightly tucked.","kg"],
+ row:["Supported dumbbell row",2,8,12,"Back · One dumbbell and a stable support","Brace one hand on sturdy furniture. Pull a dumbbell towards your hip, then lower slowly. Do the same number on both sides before logging the set.","Keep your ribs and hips facing the floor. A stable chair against a wall works with both feet on the floor. Start light.","kg","per side"],
+ bridge:["Glute bridge",2,10,15,"Glutes · Bodyweight","Lie on your back with feet flat and knees bent. Press your feet into the floor and lift your hips, then lower slowly.","Stop at a comfortable height. Keep your ribs down and avoid arching your back.","kg"],
+ bug:["Dead bug",2,6,8,"Core · Bodyweight","Start on your back with knees above your hips. Reach one leg away and bring it back. Do both sides before logging the set.","Start with a small heel tap. Add the opposite arm reach only when you can keep your ribs and back steady.","kg","per side"],
+ band:["Band pull-apart",2,10,15,"Upper back · Light resistance band","Hold a light band with both hands at chest height. Pull your hands apart and return slowly. Start with a wider grip for less tension.","Keep the band below your face, elbows soft and shoulders relaxed. Use a sound band and record 0 kg if its load is unknown.","kg"],
+ calf:["Standing calf raise",2,10,15,"Calves · Bodyweight or a light load","With a hand on a sturdy support, raise both heels on flat ground. Pause, then lower. Start unloaded. A light vest or one dumbbell is an option later.","Keep weight evenly across the balls of your feet and avoid bouncing.","kg"],
+ push:["Incline push-up",2,6,10,"Chest & arms · Wall or fixed worktop","Place hands on a wall or sturdy fixed worktop. Bend your elbows to bring your chest towards it, then push away.","Use a wall for the easiest version. Keep a straight line through hips and shoulders and avoid using furniture that can slip.","kg"],
+ step:["Low step-up",2,6,8,"Legs & balance · Low step and rail","Place your whole foot on a low stair. Step up slowly, then lower under control. Complete both sides before logging the set.","Use a handrail and start unloaded. Try a light vest only when your balance is steady.","kg","per side"],
+ press:["Seated dumbbell press",2,8,12,"Shoulders & arms · Sturdy chair and dumbbells","Sit tall with light weights near shoulder level. Press upwards through a comfortable range, then lower slowly.","Start with 2 kg dumbbells or practise unloaded. Keep ribs stacked above hips and avoid leaning back.","kg"],
+ side:["Side plank",2,10,20,"Core · Bodyweight","Set one forearm on the floor, elbow below your shoulder. Start with knees bent, then lift your hips and hold. Do both sides and log the shorter hold.","Keep shoulders and hips stacked. Start with brief holds and build gradually. The photos show the straight-leg version.","seconds","per side"]
+};
+const WORKOUTS = {
+ "Full body A": ["Squat, press and pull",["box","floor","row","bridge","bug"]],
+ "Full body B": ["Hinge, push and balance",["hinge","push","row","step","band"]],
+ "Full body C": ["Squat, hinge and press",["squat","hinge","floor","row","calf"]],
+ "Lower A": ["Squat and glutes",["box","hinge","bridge","calf"]],
+ "Upper A": ["Chest, back and shoulders",["floor","row","band","press"]],
+ "Lower B": ["Hinge and single-leg strength",["squat","hinge","step","bridge"]],
+ "Upper B": ["Push, pull and shoulders",["push","row","press","band"]],
+ "Core & balance": ["Light strength between split days",["bug","side","calf"]]
+};
+const WEEK_PLANS = {
+ 3:[["Mon","Full body A"],["Wed","Full body B"],["Fri","Full body C"]],
+ 4:[["Mon","Lower A"],["Tue","Upper A"],["Thu","Lower B"],["Sat","Upper B"]],
+ 5:[["Mon","Lower A"],["Tue","Upper A"],["Wed","Core & balance"],["Fri","Lower B"],["Sat","Upper B"]]
+};
+const PROGRAM = Object.fromEntries(Object.entries(WORKOUTS).map(([name,[,keys]])=>[name,keys.map(key=>MOVEMENTS[key])]));
+const PLAN_NOTES = {
+ 3:"Three full-body sessions with recovery days between. A good place to start.",
+ 4:"Two lower-body and two upper-body sessions, spread across the week.",
+ 5:"The four-day split plus one lighter core and balance session."
+};
+const STORE_KEY="forge-wmn-data";
+const emptyDB=()=>({sessions:[],last:{},measurements:[],recovery:[],weeks:{},oneSet:true});
+let activePlan=null;
+let activeWeek=null;
+let activeProgramme=[];
+function localWeek(today=new Date()){
+ const monday=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+ monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+ const date=String(monday.getDate()).padStart(2,"0");
+ const month=String(monday.getMonth()+1).padStart(2,"0");
+ return {key:monday.getFullYear()+"-"+month+"-"+date,date:monday};
+}
+function currentFrequency(week){
+ const count=db.weeks[week];
+ return WEEK_PLANS[count]?Number(count):3;
+}
+function choosePlan(count){
+ db.weeks[localWeek().key]=count;
+ save();
+ renderPlan();
+}
+function chooseShorterSession(checked){
+ db.oneSet=checked;
+ save();
+}
+function renderPlan(){
+ const week=localWeek();
+ const count=currentFrequency(week.key);
+ const schedule=WEEK_PLANS[count];
+ const completed=new Set(db.sessions.filter(record=>record.complete && record.week===week.key).map(record=>record.workout));
+ $("planNote").textContent=PLAN_NOTES[count];
+ $("weekLabel").textContent="Week of "+week.date.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+ $("weeklyCount").textContent=schedule.filter(([,name])=>completed.has(name)).length+" / "+count+" sessions logged";
+ $("easyWeek").checked=db.oneSet;
+ document.querySelectorAll("[data-frequency]").forEach(button=>{
+  button.setAttribute("aria-pressed",Number(button.dataset.frequency)===count);
+ });
+ $("days").replaceChildren();
+ for(const [suggestedDay,name] of schedule){
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="daybtn";
+  button.innerHTML='<span class="plan-day">'+suggestedDay+'</span><span><strong>'+name+'</strong><span class="small">'+WORKOUTS[name][0]+'</span></span><span class="plan-state">'+(completed.has(name)?"Logged":"Start ›")+'</span>';
+  button.onclick=()=>startWorkout(name);
+  $("days").append(button);
+ }
+}
+function setDisplay(exercise){
+ return exercise[7]==="seconds" ? "Seconds" : "Reps";
+}
+function formatSet(set){
+ if(set.unit==="seconds")return set.reps+" sec"+(set.side?" / side":"");
+ return (set.weight ? set.weight+" kg × " : "")+set.reps+" reps"+(set.side?" / side":"");
+}
+function escapeText(value){
+ const node=document.createElement("span");
+ node.textContent=value??"";
+ return node.innerHTML;
+}
+const EXERCISE_PHOTOS={
+ "Dumbbell box squat": {
+  "positions": [
+   [
+    "images/dumbbell-squat-to-a-bench-0.webp",
+    "Stand tall"
+   ],
+   [
+    "images/dumbbell-squat-to-a-bench-1.webp",
+    "Hips touch the seat"
+   ]
+  ],
+  "note": ""
+ },
+ "Goblet squat": {
+  "positions": [
+   [
+    "images/goblet-squat-0.webp",
+    "Stand tall"
+   ],
+   [
+    "images/goblet-squat-1.webp",
+    "Hips lower"
+   ]
+  ],
+  "note": ""
+ },
+ "Dumbbell hip hinge": {
+  "positions": [
+   [
+    "images/stiff-legged-dumbbell-deadlift-0.webp",
+    "Stand tall"
+   ],
+   [
+    "images/stiff-legged-dumbbell-deadlift-1.webp",
+    "Hips back, weights close"
+   ]
+  ],
+  "note": ""
+ },
+ "Dumbbell floor press": {
+  "positions": [
+   [
+    "images/dumbbell-floor-press-0.webp",
+    "Press weights up"
+   ],
+   [
+    "images/dumbbell-floor-press-1.webp",
+    "Upper arms meet floor"
+   ]
+  ],
+  "note": ""
+ },
+ "Supported dumbbell row": {
+  "positions": [
+   [
+    "images/one-arm-dumbbell-row-1.webp",
+    "Pull towards hip"
+   ],
+   [
+    "images/one-arm-dumbbell-row-0.webp",
+    "Arm reaches down"
+   ]
+  ],
+  "note": ""
+ },
+ "Glute bridge": {
+  "positions": [
+   [
+    "images/butt-lift-bridge-1.webp",
+    "Hips lifted"
+   ],
+   [
+    "images/butt-lift-bridge-0.webp",
+    "Hips on floor"
+   ]
+  ],
+  "note": ""
+ },
+ "Dead bug": {
+  "positions": [
+   [
+    "images/dead-bug-0.webp",
+    "Knees over hips"
+   ],
+   [
+    "images/dead-bug-1.webp",
+    "Reach one leg out"
+   ]
+  ],
+  "note": ""
+ },
+ "Band pull-apart": {
+  "positions": [
+   [
+    "images/band-pull-apart-1.webp",
+    "Pull band apart"
+   ],
+   [
+    "images/band-pull-apart-0.webp",
+    "Hands in front"
+   ]
+  ],
+  "note": ""
+ },
+ "Standing calf raise": {
+  "positions": [
+   [
+    "images/standing-dumbbell-calf-raise-1.webp",
+    "Heels lifted"
+   ],
+   [
+    "images/standing-dumbbell-calf-raise-0.webp",
+    "Heels lowered"
+   ]
+  ],
+  "note": "Start on flat ground with a hand on a stable surface. The photos show the heel movement with dumbbells."
+ },
+ "Incline push-up": {
+  "positions": [
+   [
+    "images/incline-push-up-1.webp",
+    "Arms extended"
+   ],
+   [
+    "images/incline-push-up-0.webp",
+    "Chest near support"
+   ]
+  ],
+  "note": ""
+ },
+ "Low step-up": {
+  "positions": [
+   [
+    "images/dumbbell-step-ups-0.webp",
+    "Stand on the step"
+   ],
+   [
+    "images/dumbbell-step-ups-1.webp",
+    "One foot on the floor"
+   ]
+  ],
+  "note": "Use a low, stable step and start without dumbbells. The photo shows a higher platform."
+ },
+ "Seated dumbbell press": {
+  "positions": [
+   [
+    "images/seated-dumbbell-press-0.webp",
+    "Press overhead"
+   ],
+   [
+    "images/seated-dumbbell-press-1.webp",
+    "Weights near shoulders"
+   ]
+  ],
+  "note": ""
+ },
+ "Side plank": {
+  "positions": [
+   [
+    "images/side-bridge-1.webp",
+    "Lift and hold"
+   ],
+   [
+    "images/side-bridge-0.webp",
+    "Set up on forearm"
+   ]
+  ],
+  "note": "The photos show the straight-leg version. For an easier hold, bend your knees."
+ }
+};
+const $=id=>document.getElementById(id);
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+let db=loadDB(),day="",queue=[],deferred=[],setNo=0,done={},timer=90,timerId=null;
+function loadDB(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(STORE_KEY));
+  return {...emptyDB(),...saved};
+ }catch{return emptyDB()}
+}
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(db))}
+function init(){renderPlan();renderRecent();updateTimer()}
+function showTab(id,btn){if(activeWeek){if(!confirm("Leave this session? Completed sets so far will be saved to history."))return;saveSession(false)}if(id==="home"){renderPlan();renderRecent()}document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll(".bottomnav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");if(id==="logs")renderHistory();if(id==="progress")renderProgress()}
+function startWorkout(name){
+ if(activeWeek && !confirm("Start a new session? Sets from the current session will be saved."))return;
+ if(activeWeek)saveSession(false);
+ day=name;
+ activeWeek=localWeek().key;
+ activePlan=currentFrequency(activeWeek);
+ activeProgramme=PROGRAM[name].map(exercise=>db.oneSet?[exercise[0],1,...exercise.slice(2)]:exercise);
+ queue=activeProgramme.map((_,index)=>index);
+ deferred=[];
+ setNo=0;
+ done={};
+ $("session").classList.add("active");
+ document.querySelectorAll(".screen").forEach(screen=>{if(screen.id!=="session")screen.classList.remove("active")});
+ renderExercise();
+ window.scrollTo(0,0);
+}
+function current(){return activeProgramme[queue[0]]}
+function renderExercise(){
+ if(!queue.length){finishWorkout();return}
+ const e=current(),key=slug(e[0]),timed=e[7]==="seconds";
+ const last=db.last[key]||{weight:0,reps:e[2]};
+ const target=e[2]+"–"+e[3]+" "+setDisplay(e).toLowerCase()+(e[8]?" / side":"");
+ $("dayLabel").textContent=day;
+ $("exerciseName").textContent=e[0];
+ $("exerciseMeta").textContent=e[4]+" · "+target;
+ $("exercisePosition").textContent="Exercise "+(activeProgramme.length-queue.length+1)+" of "+activeProgramme.length;
+ $("setCount").textContent="SET "+(setNo+1)+" / "+e[1];
+ $("targetReps").textContent=target.toUpperCase();
+ $("loadField").hidden=timed;
+ $("repsLabel").textContent=setDisplay(e).toUpperCase()+(e[8]?" PER SIDE":"");
+ $("weight").value=last.weight;
+ $("reps").value=last.reps;
+ $("carryHint").textContent=db.last[key]?"Previous entry: "+formatSet({...last,unit:e[7],side:e[8]})+". Edit as needed.":timed?"Log the shorter hold, in seconds.":"Log weight per hand for two dumbbells. Use 0 kg for bodyweight or an unrated band.";
+ const total=activeProgramme.reduce((sum,exercise)=>sum+exercise[1],0);
+ const logged=Object.values(done).reduce((sum,sets)=>sum+sets.length,0);
+ $("warmup").hidden=logged>0 || queue.length<activeProgramme.length;
+ $("bar").style.width=(logged/total*100)+"%";
+ $("remaining").textContent=queue.length+" exercises left";
+ $("queue").innerHTML=queue.map((id,index)=>`<div class="queueitem ${index===0?"current":""}">${index===0?"▶ ":""}${activeProgramme[id][0]}${deferred.includes(id)?" · COME BACK":""}</div>`).join("");
+}
+function completeSet(){
+ const e=current();
+ const weight=e[7]==="seconds"?0:$("weight").valueAsNumber;
+ const reps=$("reps").valueAsNumber;
+ if(!Number.isFinite(weight)||weight<0||!Number.isInteger(reps)||reps<=0){
+  alert(e[7]==="seconds"?"Enter a positive number of seconds.":"Enter a weight of 0 or more and a positive whole number of reps.");
+  return;
+ }
+ const id=queue[0];
+ db.last[slug(e[0])]={weight,reps};
+ save();
+ (done[id]??=[]).push({weight,reps,unit:e[7],side:e[8]??null});
+ if(done[id].length>=e[1]){
+  queue.shift();
+  deferred=deferred.filter(index=>index!==id);
+ }
+ setNo=done[queue[0]]?.length??0;
+ renderExercise();
+ resetTimer();
+}
+function comeBack(){
+ if(queue.length<2){alert("There isn't another exercise to move on to. Finish this one or skip it.");return}
+ const id=queue.shift();
+ queue.push(id);
+ if(!deferred.includes(id))deferred.push(id);
+ setNo=done[queue[0]]?.length??0;
+ renderExercise();
+}
+function skipExercise(){
+ if(!confirm("Skip this exercise for this session? Any sets already logged will remain in your session."))return;
+ const id=queue.shift();
+ deferred=deferred.filter(index=>index!==id);
+ setNo=done[queue[0]]?.length??0;
+ renderExercise();
+}
+function confirmLeave(){
+ if(confirm("Leave this session? Completed sets so far will be saved to history.")){
+  saveSession(false);
+  goHome();
+ }
+}
+function saveSession(complete){
+ const exercises=Object.entries(done).map(([id,sets])=>({name:activeProgramme[Number(id)][0],sets}));
+ if(exercises.length){
+  db.sessions.unshift({date:new Date().toISOString(),workout:day,complete,week:activeWeek,plan:activePlan,exercises});
+  save();
+ }
+ activeWeek=null;
+}
+function finishWorkout(){
+ saveSession(Object.keys(done).length>0);
+ $("summaryBody").innerHTML="<h2>"+day+"</h2><p>"+Object.values(done).reduce((total,sets)=>total+sets.length,0)+" sets logged.</p>"+Object.entries(done).map(([id,sets])=>"<div class='logrow'><b>"+activeProgramme[Number(id)][0]+"</b><div class='small'>"+sets.map(formatSet).join(" · ")+"</div></div>").join("");
+ $("summary").querySelector(".kicker").textContent=Object.keys(done).length?"SESSION SAVED":"SESSION ENDED";
+ $("summary").classList.add("active");
+ $("session").classList.remove("active");
+ window.scrollTo(0,0);
+}
+function goHome(){
+ showTab("home",document.querySelector('[data-tab="home"]'));
+ window.scrollTo(0,0);
+}
+function openInfo(){
+ const e=current(),photo=EXERCISE_PHOTOS[e[0]];
+ $("infoTitle").textContent=e[0];
+ $("infoDescription").textContent=e[5];
+ $("infoCue").textContent="COACHING CUE · "+e[6];
+ $("infoArt").replaceChildren();
+ photo.positions.forEach(([src,caption],index)=>{
+  const figure=document.createElement("figure");
+  const image=document.createElement("img");
+  image.src=src;
+  image.alt=e[0]+" — "+caption;
+  const label=document.createElement("figcaption");
+  const title=document.createElement("strong");
+  title.textContent=e[0]==="Side plank"?["HOLD","SET UP"][index]:["TOP POSITION","BOTTOM POSITION"][index];
+  label.append(title,caption);
+  figure.append(image,label);
+  $("infoArt").append(figure);
+ });
+ if(photo.note){
+  const note=document.createElement("p");
+  note.className="small photo-note";
+  note.textContent=photo.note;
+  $("infoArt").append(note);
+ }
+ $("infoModal").classList.add("open");
+ $("infoModal").querySelector(".sheet").scrollTop=0;
+ $("closeInfoButton").focus();;
+}
+function closeInfo(){
+ $("infoModal").classList.remove("open");
+ document.querySelector(".info").focus({preventScroll:true});
+}
+$("infoModal").addEventListener("keydown",event=>{
+ if(event.key==="Escape")closeInfo();
+ if(event.key==="Tab"){
+  const first=$("closeInfoButton"),last=$("infoModal").querySelector(".done");
+  if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus()}
+  if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus()}
+ }
+});
+function setTimer(n){timer=n;updateTimer();if(timerId){clearInterval(timerId);timerId=null}}
+function resetTimer(){setTimer(90)}
+function updateTimer(){let s=String(Math.floor(timer/60)).padStart(2,"0")+":"+String(timer%60).padStart(2,"0");$("homeTimer").textContent=s;$("sessionTimer").textContent=s}
+function toggleTimer(){if(timerId){clearInterval(timerId);timerId=null;return}timerId=setInterval(()=>{timer=Math.max(0,timer-1);updateTimer();if(timer===0){clearInterval(timerId);timerId=null;if(navigator.vibrate)navigator.vibrate([150,80,150])}},1000)}
+function renderRecent(){
+ $("recent").innerHTML=db.sessions.length?db.sessions.slice(0,3).map(record=>"<p><b>"+escapeText(record.workout)+"</b> · "+new Date(record.date).toLocaleDateString("en-GB")+"<br><span class='small'>"+record.exercises.reduce((a,e)=>a+e.sets.length,0)+" sets"+(record.complete?"":" · interrupted")+"</span></p>").join(""):"No sessions yet.";
+}
+function renderHistory(){
+ $("history").innerHTML=db.sessions.length?db.sessions.map(record=>"<div class='logrow'><b>"+escapeText(record.workout)+"</b> <span class='small'>"+new Date(record.date).toLocaleDateString("en-GB")+"</span><div class='small'>"+record.exercises.map(e=>escapeText(e.name)+": "+e.sets.map(formatSet).join(", ")).join("<br>")+"</div></div>").join(""):"No workouts logged yet.";
+ const names=[...new Set(db.sessions.flatMap(record=>record.exercises.map(e=>e.name)))];
+ $("chartExercise").replaceChildren(...names.map(name=>new Option(name,name)));
+ renderChart();
+}
+function renderChart(){
+ const name=$("chartExercise").value;
+ const setsBySession=db.sessions.slice().reverse().flatMap(record=>record.exercises.filter(e=>e.name===name).map(e=>e.sets));
+ if(!setsBySession.length){$("chart").textContent="Log sets to see progress.";return}
+ const timed=setsBySession[0][0].unit==="seconds";
+ const anyLoaded=setsBySession.some(sets=>sets.some(set=>set.weight>0));
+ const showWeight=!timed && anyLoaded;
+ const unit=timed?" sec":showWeight?" kg":" reps";
+ const best=setsBySession.map(sets=>Math.max(...sets.map(set=>showWeight?set.weight:set.reps)));
+ $("chart").textContent=(timed?"Longest holds: ":showWeight?"Top logged set weights: ":"Most reps per set: ")+best.join(" → ")+unit;
+}
+function saveMeasurements(){db.measurements.push({date:new Date().toISOString(),weight:$("bodyweight").value,waist:$("waist").value});save();renderProgress()}
+function saveRecovery(){db.recovery.push({date:new Date().toISOString(),fatigue:$("fatigue").value,neck:$("neck").value,pain:$("pain").value,sleep:$("sleep").value});save();renderProgress()}
+function renderProgress(){
+ let m=db.measurements.at(-1);$("latestWeight").textContent=m?.weight?m.weight+" kg":"—";$("latestWaist").textContent=m?.waist?m.waist+" cm":"—";
+ $("totalSessions").textContent=db.sessions.length;$("totalSets").textContent=db.sessions.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+e.sets.length,0),0);
+ $("measureHistory").innerHTML=db.measurements.slice(-5).reverse().map(x=>"<p>"+new Date(x.date).toLocaleDateString("en-GB")+" · "+escapeText(x.weight||"—")+" kg · waist "+escapeText(x.waist||"—")+" cm</p>").join("");
+ $("recoveryHistory").innerHTML=db.recovery.slice(-5).reverse().map(x=>"<p>"+new Date(x.date).toLocaleDateString("en-GB")+" · Fatigue "+escapeText(x.fatigue)+"/10 · neck "+escapeText(x.neck)+"/10 · other pain "+escapeText(x.pain)+"/10 · sleep "+escapeText(x.sleep)+"h</p>").join("");
+}
+function exportData(){let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({...db,app:"FORGE WMN"},null,2)],{type:"application/json"}));a.href=u;a.download="forge-wmn-backup.json";a.click();URL.revokeObjectURL(u)}
+function importData(event){
+ const file=event.target.files[0];
+ event.target.value="";
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const copy=JSON.parse(reader.result);
+   if(copy.app!=="FORGE WMN" || !Array.isArray(copy.sessions) || !Array.isArray(copy.measurements) ||
+      !Array.isArray(copy.recovery) || !copy.last || !copy.weeks || typeof copy.oneSet!=="boolean" ||
+      !copy.sessions.every(record=>record && Array.isArray(record.exercises) && record.exercises.every(exercise=>
+       exercise && typeof exercise.name==="string" && Array.isArray(exercise.sets) && exercise.sets.length &&
+       exercise.sets.every(set=>set && Number.isFinite(set.weight) && Number.isFinite(set.reps)))) ||
+      [...copy.measurements,...copy.recovery].some(record=>!record || typeof record!=="object"))throw Error();
+   if(!confirm("Replace the current FORGE WMN data with this backup?"))return;
+   db=copy;
+   save();
+   renderPlan();
+   renderRecent();
+   renderProgress();
+   renderHistory();
+   alert("Backup imported.");
+  }catch{alert("Choose a valid FORGE WMN backup.")}
+ };
+ reader.onerror=()=>alert("That backup file could not be read.");
+ reader.readAsText(file);
+}
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+init();
+</script>
+</body>
+</html>
