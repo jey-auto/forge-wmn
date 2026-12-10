@@ -1,4 +1,4 @@
-const CACHE = "forge-wmn-assets-20261206-1";
+const CACHE = "forge-wmn-assets-20261210-1";
 const FILES = [
   "./",
   "./index.html",

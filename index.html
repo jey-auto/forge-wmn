@@ -141,6 +141,17 @@ input,textarea,#chartExercise{background:#fffdf9!important;color:var(--text)!imp
 .easy-label input{width:20px;height:20px;accent-color:var(--deep);margin:0}
 #warmup{margin:14px 0 0}
 @media (min-width:650px){.bottomnav{margin-left:-16px;margin-right:-16px;padding-left:12px;padding-right:12px}}
+.setcount{background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-weight:800;font-variant-numeric:tabular-nums}
+.set-feedback{min-height:2.6em;color:var(--teal);font-size:13px;font-weight:750;margin:0 0 6px}
+#logSet:disabled{opacity:.65}
+#weight::placeholder{font-size:15px;color:var(--muted);opacity:1}
+.extra-actions{display:grid;gap:8px;margin:12px 0}
+.extra-actions button{text-align:left}
+#cooldown{border-top:1px solid var(--line);padding-top:11px}
+#cooldown summary{font-weight:750;cursor:pointer;color:var(--text)}
+#cooldown a,.photo-note a{color:var(--teal)}
+#cooldown ul{padding-left:19px}
+#cooldown li{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -189,11 +200,12 @@ input,textarea,#chartExercise{background:#fffdf9!important;color:var(--text)!imp
  <div class="card">
   <div class="top"><h3>SET ENTRY</h3><span class="pill" id="targetReps">8–12 REPS</span></div>
   <div class="fields">
-   <div id="loadField"><label for="weight">WEIGHT (KG)</label><input id="weight" type="number" min="0" step="0.5" inputmode="decimal"></div>
+   <div id="loadField"><label for="weight" id="loadLabel">WEIGHT (KG)</label><input id="weight" type="number" min="0" step="0.5" inputmode="decimal"></div>
    <div><label for="reps" id="repsLabel">REPS</label><input id="reps" type="number" min="0" step="1" inputmode="numeric"></div>
   </div>
   <p class="small" id="carryHint">Values carry forward from the previous set.</p>
-  <button class="primary done" onclick="completeSet()">DONE — COMPLETE SET</button>
+  <p id="setFeedback" class="set-feedback" role="status" aria-atomic="true"></p>
+  <button class="primary done" id="logSet" onclick="completeSet()">Log set</button>
  </div>
  <div class="actions">
   <button class="secondary" onclick="comeBack()">↪ Come back</button>
@@ -203,7 +215,23 @@ input,textarea,#chartExercise{background:#fffdf9!important;color:var(--text)!imp
  <div class="card"><div class="top"><h3>REST TIMER</h3><span class="small">Adjust as needed</span></div><div class="timer" id="sessionTimer">01:30</div><div class="actions"><button onclick="toggleTimer()">Start / pause</button><button onclick="resetTimer()">Reset</button></div><div class="actions"><button onclick="setTimer(60)">60 sec</button><button onclick="setTimer(150)">150 sec</button></div></div>
 </section>
 
-<section id="summary" class="screen"><div class="kicker">SESSION SAVED</div><h1>Workout complete</h1><div class="card" id="summaryBody"></div><button class="primary done" onclick="goHome()">BACK TO HOME</button></section>
+<section id="summary" class="screen">
+ <div class="kicker">SESSION SAVED</div>
+ <h1 id="summaryTitle">Workout complete</h1>
+ <div class="card" id="summaryBody"></div>
+ <div class="card" id="finishOptions" hidden>
+  <h3>Got a few minutes left?</h3>
+  <p class="small">Add a light set or take a few minutes to cool down.</p>
+  <div id="extraExercises" class="extra-actions"></div>
+  <details id="cooldown">
+   <summary>Cool down &amp; stretch · about 5 min</summary>
+   <p class="small">Move around gently for 1–2 minutes. Then try the stretches below, holding each for 15–20 seconds on each side. Ease off if a stretch hurts.</p>
+   <ul class="small"><li>Calf: hands on a wall, step one foot back and keep that heel down.</li><li>Thigh: stand by a support, bend one knee and draw the heel towards your glutes.</li><li>Glutes: lie on your back, cross one ankle over the opposite thigh and draw the thigh towards you.</li></ul>
+   <a class="small" href="https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/" target="_blank" rel="noopener">NHS illustrated stretches</a>
+  </details>
+ </div>
+ <button class="primary done" onclick="goHome()">BACK TO HOME</button>
+</section>
 
 <section id="logs" class="screen"><div class="kicker">YOUR TRAINING</div><h1>Workout history</h1><div class="card" id="history"></div><div class="card"><h3>Exercise progression</h3><select id="chartExercise" onchange="renderChart()" style="width:100%;margin-top:12px;background:#242424;color:white;border:1px solid #555;border-radius:10px;padding:12px"></select><div id="chart" class="small" style="margin-top:12px">Log sets to see progress.</div></div></section>
 
@@ -312,12 +340,17 @@ function renderPlan(){
   $("days").append(button);
  }
 }
+const BODYWEIGHT=new Set(["Dumbbell box squat","Glute bridge","Dead bug","Standing calf raise","Incline push-up","Low step-up","Side plank"]);
+const ALLOW_UNLOADED=true;
+const DEFAULT_REPS=exercise=>exercise[2];
+const WEIGHT_HINT="Log weight per hand when using two dumbbells.";
+function extraChoices(){
+ if(day.startsWith("Upper"))return [MOVEMENTS.band,MOVEMENTS.bug];
+ if(day.startsWith("Lower"))return [MOVEMENTS.calf,MOVEMENTS.bug];
+ return [MOVEMENTS.band,MOVEMENTS.calf];
+}
 function setDisplay(exercise){
  return exercise[7]==="seconds" ? "Seconds" : "Reps";
-}
-function formatSet(set){
- if(set.unit==="seconds")return set.reps+" sec"+(set.side?" / side":"");
- return (set.weight ? set.weight+" kg × " : "")+set.reps+" reps"+(set.side?" / side":"");
 }
 function escapeText(value){
  const node=document.createElement("span");
@@ -495,6 +528,156 @@ const EXERCISE_PHOTOS={
   "note": "The photos show the straight-leg version. For an easier hold, bend your knees."
  }
 };
+let savedWorkout=null, extraExercise=false, setUnlockTimer=null;
+
+function loadMode(exercise){
+ const name=exercise[0];
+ if(BODYWEIGHT.has(name))return "bodyweight";
+ if(name==="Matrix Glute Trainer")return "plates";
+ if(name==="Band pull-apart")return "band";
+ return "weight";
+}
+function setUnit(exercise){return exercise[7]==="seconds"?"seconds":"reps"}
+function loadLabel(mode){
+ return {bodyweight:"ADDED WEIGHT (KG) · OPTIONAL",plates:"PLATES LOADED (KG) · OPTIONAL",band:"BAND LOAD (KG) · OPTIONAL",weight:"WEIGHT (KG)"}[mode];
+}
+function updateSetEntry(exercise,last){
+ const mode=loadMode(exercise), timed=setUnit(exercise)==="seconds";
+ $("loadLabel").textContent=loadLabel(mode);
+ $("weight").placeholder=mode==="bodyweight"?"Bodyweight":mode==="plates"?"No plates":mode==="band"?"Unrated":"";
+ $("weight").value=last?.weight===0 && mode!=="weight"?"":last?.weight??(mode==="weight" && ALLOW_UNLOADED?0:"");
+ $("reps").value=last?.reps??DEFAULT_REPS(exercise);
+ $("repsLabel").textContent=(timed?"SECONDS":"REPS")+(exercise[8]?" PER SIDE":"");
+ const hint={bodyweight:"Blank or 0 means bodyweight only. Enter just the extra load.",plates:"Enter the total weight of plates you add. Blank or 0 means no plates.",band:"Leave blank if the band has no kg rating.",weight:WEIGHT_HINT}[mode];
+ $("carryHint").textContent=last?"Last logged: "+formatSet({...last,loadMode:mode,unit:setUnit(exercise),side:exercise[8]})+". "+hint:hint;
+ $("setCount").textContent="SET "+(setNo+1)+" OF "+exercise[1];
+ $("logSet").textContent="Log set "+(setNo+1)+" of "+exercise[1];
+}
+function getSet(exercise){
+ const field=$("weight"), mode=loadMode(exercise);
+ const weight=mode!=="weight" && field.value==="" && !field.validity.badInput?0:field.valueAsNumber;
+ if(!Number.isFinite(weight)||weight<0 || (!ALLOW_UNLOADED && mode==="weight" && weight===0)){
+  alert(ALLOW_UNLOADED?"Enter a weight of 0 or more.":"Enter a positive weight for this exercise.");
+  return null;
+ }
+ const reps=$("reps").valueAsNumber, unit=setUnit(exercise);
+ if(!Number.isInteger(reps)||reps<=0){
+  alert(unit==="seconds"?"Enter a positive whole number of seconds.":"Enter a positive whole number of reps.");
+  return null;
+ }
+ return {weight,reps,unit,loadMode:mode,side:exercise[8]??null};
+}
+function formatSet(set,name){
+ const mode=set.loadMode||(name?loadMode([name]):"weight");
+ const amount=set.reps+(set.unit==="seconds"?" sec":" reps")+(set.side?" / side":"");
+ if(mode==="bodyweight")return (set.weight? "Bodyweight + "+set.weight+" kg":"Bodyweight")+" × "+amount;
+ if(mode==="plates")return (set.weight?set.weight+" kg in plates":"No plates")+" × "+amount;
+ if(mode==="band" && !set.weight)return "Band × "+amount;
+ return (set.weight?set.weight+" kg × ":"")+amount;
+}
+function resetSetFeedback(){
+ clearTimeout(setUnlockTimer);
+ $("logSet").disabled=false;
+ $("setFeedback").textContent="";
+}
+function acknowledgeSet(exercise,setNumber){
+ if(!$("session").classList.contains("active"))return;
+ const next=current();
+ $("setFeedback").textContent="✓ Set "+setNumber+" logged · "+(next===exercise?"Next: set "+(setNo+1):"Next: "+next[0]);
+ $("logSet").disabled=true;
+ setUnlockTimer=setTimeout(()=>$("logSet").disabled=false,850);
+}
+function completeSet(){
+ const exercise=current();
+ if(!exercise || $("logSet").disabled || !$("session").classList.contains("active"))return;
+ const set=getSet(exercise);
+ if(!set)return;
+ const id=queue[0];
+ db.last[slug(exercise[0])]=set;
+ (done[id]??=[]).push(set);
+ const setNumber=done[id].length;
+ if(setNumber>=exercise[1]){
+  queue.shift();
+  deferred=deferred.filter(index=>index!==id);
+ }
+ if(extraExercise){
+  finishWorkout();
+  return;
+ }
+ save();
+ setNo=done[queue[0]]?.length??0;
+ renderExercise();
+ resetTimer();
+ acknowledgeSet(exercise,setNumber);
+}
+function sessionExercises(){
+ return Object.entries(done).map(([id,sets])=>({name:activeProgramme[Number(id)][0],sets}));
+}
+function startExtra(name){
+ if(!savedWorkout || !savedWorkout.complete || savedWorkout.exercises.some(e=>e.optional && e.name===name))return;
+ const exercise=extraChoices().find(candidate=>candidate[0]===name);
+ if(!exercise)return;
+ extraExercise=true;
+ activeProgramme=[[exercise[0],1,...exercise.slice(2)]];
+ queue=[0];
+ deferred=[];
+ done={};
+ setNo=0;
+ resetSetFeedback();
+ $("summary").classList.remove("active");
+ $("session").classList.add("active");
+ renderExercise();
+ window.scrollTo(0,0);
+}
+function finishWorkout(){
+ saveSession(true);
+ renderFinish();
+}
+function renderFinish(){
+ const exercises=savedWorkout?.exercises??[];
+ const total=exercises.reduce((sum,e)=>sum+e.sets.length,0);
+ $("summaryBody").innerHTML="<h2>"+day+"</h2><p>"+total+" sets logged.</p>"+exercises.map(e=>"<div class='logrow'><b>"+escapeText(e.name)+(e.optional?" · Extra":"")+"</b><div class='small'>"+e.sets.map(set=>escapeText(formatSet(set,e.name))).join(" · ")+"</div></div>").join("");
+ $("summary").querySelector(".kicker").textContent=total?"SESSION SAVED":"SESSION ENDED";
+ $("summaryTitle").textContent=total?"Workout complete":"Workout ended";
+ const extras=$("extraExercises");
+ extras.replaceChildren();
+ if(savedWorkout?.complete){
+  for(const exercise of extraChoices()){
+   const button=document.createElement("button");
+   const completed=exercises.some(e=>e.optional && e.name===exercise[0]);
+   button.type="button";
+   button.className="ghost";
+   button.textContent=exercise[0]+(completed?" · Logged":" · 1 set");
+   button.disabled=completed;
+   button.onclick=()=>startExtra(exercise[0]);
+   extras.append(button);
+  }
+ }
+ $("finishOptions").hidden=!savedWorkout?.complete;
+ $("cooldown").open=false;
+ $("summary").classList.add("active");
+ $("session").classList.remove("active");
+ window.scrollTo(0,0);
+}
+function saveExtra(){
+ const recorded=sessionExercises();
+ savedWorkout.exercises.push(...recorded.map(exercise=>({...exercise,optional:true})));
+ if(recorded.length)save();
+ extraExercise=false;
+}
+function renderChart(){
+ const name=$("chartExercise").value;
+ const bySession=db.sessions.slice().reverse().map(record=>record.exercises.filter(e=>e.name===name).flatMap(e=>e.sets)).filter(sets=>sets.length);
+ if(!bySession.length){$("chart").textContent="Log sets to see progress.";return}
+ const timed=bySession.some(sets=>sets.some(set=>set.unit==="seconds"));
+ const comparable=timed?bySession.map(sets=>sets.filter(set=>set.unit==="seconds")).filter(sets=>sets.length):bySession;
+ const loaded=!timed && comparable.some(sets=>sets.some(set=>set.weight>0));
+ const unit=timed?" sec":loaded?" kg":" reps";
+ const best=comparable.map(sets=>Math.max(...sets.map(set=>loaded?set.weight:set.reps)));
+ const label=timed?"Longest holds: ":loaded && loadMode([name])==="bodyweight"?"Top added weights: ":loaded?"Top logged weights: ":"Most reps per set: ";
+ $("chart").textContent=label+best.join(" → ")+unit;
+}
+
 const $=id=>document.getElementById(id);
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 let db=loadDB(),day="",queue=[],deferred=[],setNo=0,done={},timer=90,timerId=null;
@@ -506,10 +689,13 @@ function loadDB(){
 }
 function save(){localStorage.setItem(STORE_KEY,JSON.stringify(db))}
 function init(){renderPlan();renderRecent();updateTimer()}
-function showTab(id,btn){if(activeWeek){if(!confirm("Leave this session? Completed sets so far will be saved to history."))return;saveSession(false)}if(id==="home"){renderPlan();renderRecent()}document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll(".bottomnav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");if(id==="logs")renderHistory();if(id==="progress")renderProgress()}
+function showTab(id,btn){if(activeWeek||extraExercise){if(!confirm("Leave this session? Completed sets so far will be saved to history."))return;saveSession(false)}if(id==="home"){renderPlan();renderRecent()}document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll(".bottomnav button").forEach(x=>x.classList.remove("active"));btn.classList.add("active");if(id==="logs")renderHistory();if(id==="progress")renderProgress()}
 function startWorkout(name){
  if(activeWeek && !confirm("Start a new session? Sets from the current session will be saved."))return;
  if(activeWeek)saveSession(false);
+ savedWorkout=null;
+ extraExercise=false;
+ resetSetFeedback();
  day=name;
  activeWeek=localWeek().key;
  activePlan=currentFrequency(activeWeek);
@@ -526,46 +712,20 @@ function startWorkout(name){
 function current(){return activeProgramme[queue[0]]}
 function renderExercise(){
  if(!queue.length){finishWorkout();return}
- const e=current(),key=slug(e[0]),timed=e[7]==="seconds";
- const last=db.last[key]||{weight:0,reps:e[2]};
+ const e=current(),key=slug(e[0]);
  const target=e[2]+"–"+e[3]+" "+setDisplay(e).toLowerCase()+(e[8]?" / side":"");
- $("dayLabel").textContent=day;
+ $("dayLabel").textContent=extraExercise?"OPTIONAL EXTRA":day;
  $("exerciseName").textContent=e[0];
  $("exerciseMeta").textContent=e[4]+" · "+target;
  $("exercisePosition").textContent="Exercise "+(activeProgramme.length-queue.length+1)+" of "+activeProgramme.length;
- $("setCount").textContent="SET "+(setNo+1)+" / "+e[1];
  $("targetReps").textContent=target.toUpperCase();
- $("loadField").hidden=timed;
- $("repsLabel").textContent=setDisplay(e).toUpperCase()+(e[8]?" PER SIDE":"");
- $("weight").value=last.weight;
- $("reps").value=last.reps;
- $("carryHint").textContent=db.last[key]?"Previous entry: "+formatSet({...last,unit:e[7],side:e[8]})+". Edit as needed.":timed?"Log the shorter hold, in seconds.":"Log weight per hand for two dumbbells. Use 0 kg for bodyweight or an unrated band.";
+ updateSetEntry(e,db.last[key]);
  const total=activeProgramme.reduce((sum,exercise)=>sum+exercise[1],0);
  const logged=Object.values(done).reduce((sum,sets)=>sum+sets.length,0);
- $("warmup").hidden=logged>0 || queue.length<activeProgramme.length;
+ $("warmup").hidden=extraExercise || logged>0 || queue.length<activeProgramme.length;
  $("bar").style.width=(logged/total*100)+"%";
  $("remaining").textContent=queue.length+" exercises left";
  $("queue").innerHTML=queue.map((id,index)=>`<div class="queueitem ${index===0?"current":""}">${index===0?"▶ ":""}${activeProgramme[id][0]}${deferred.includes(id)?" · COME BACK":""}</div>`).join("");
-}
-function completeSet(){
- const e=current();
- const weight=e[7]==="seconds"?0:$("weight").valueAsNumber;
- const reps=$("reps").valueAsNumber;
- if(!Number.isFinite(weight)||weight<0||!Number.isInteger(reps)||reps<=0){
-  alert(e[7]==="seconds"?"Enter a positive number of seconds.":"Enter a weight of 0 or more and a positive whole number of reps.");
-  return;
- }
- const id=queue[0];
- db.last[slug(e[0])]={weight,reps};
- save();
- (done[id]??=[]).push({weight,reps,unit:e[7],side:e[8]??null});
- if(done[id].length>=e[1]){
-  queue.shift();
-  deferred=deferred.filter(index=>index!==id);
- }
- setNo=done[queue[0]]?.length??0;
- renderExercise();
- resetTimer();
 }
 function comeBack(){
  if(queue.length<2){alert("There isn't another exercise to move on to. Finish this one or skip it.");return}
@@ -573,6 +733,7 @@ function comeBack(){
  queue.push(id);
  if(!deferred.includes(id))deferred.push(id);
  setNo=done[queue[0]]?.length??0;
+ resetSetFeedback();
  renderExercise();
 }
 function skipExercise(){
@@ -580,29 +741,25 @@ function skipExercise(){
  const id=queue.shift();
  deferred=deferred.filter(index=>index!==id);
  setNo=done[queue[0]]?.length??0;
+ resetSetFeedback();
  renderExercise();
 }
 function confirmLeave(){
+ if(extraExercise){saveSession(false);renderFinish();return}
  if(confirm("Leave this session? Completed sets so far will be saved to history.")){
   saveSession(false);
   goHome();
  }
 }
 function saveSession(complete){
- const exercises=Object.entries(done).map(([id,sets])=>({name:activeProgramme[Number(id)][0],sets}));
+ if(extraExercise){saveExtra();return}
+ const exercises=sessionExercises();
  if(exercises.length){
-  db.sessions.unshift({date:new Date().toISOString(),workout:day,complete,week:activeWeek,plan:activePlan,exercises});
+  savedWorkout={date:new Date().toISOString(),workout:day,complete,week:activeWeek,plan:activePlan,exercises};
+  db.sessions.unshift(savedWorkout);
   save();
  }
  activeWeek=null;
-}
-function finishWorkout(){
- saveSession(Object.keys(done).length>0);
- $("summaryBody").innerHTML="<h2>"+day+"</h2><p>"+Object.values(done).reduce((total,sets)=>total+sets.length,0)+" sets logged.</p>"+Object.entries(done).map(([id,sets])=>"<div class='logrow'><b>"+activeProgramme[Number(id)][0]+"</b><div class='small'>"+sets.map(formatSet).join(" · ")+"</div></div>").join("");
- $("summary").querySelector(".kicker").textContent=Object.keys(done).length?"SESSION SAVED":"SESSION ENDED";
- $("summary").classList.add("active");
- $("session").classList.remove("active");
- window.scrollTo(0,0);
 }
 function goHome(){
  showTab("home",document.querySelector('[data-tab="home"]'));
@@ -634,7 +791,7 @@ function openInfo(){
  }
  $("infoModal").classList.add("open");
  $("infoModal").querySelector(".sheet").scrollTop=0;
- $("closeInfoButton").focus();;
+ $("closeInfoButton").focus();
 }
 function closeInfo(){
  $("infoModal").classList.remove("open");
@@ -656,21 +813,10 @@ function renderRecent(){
  $("recent").innerHTML=db.sessions.length?db.sessions.slice(0,3).map(record=>"<p><b>"+escapeText(record.workout)+"</b> · "+new Date(record.date).toLocaleDateString("en-GB")+"<br><span class='small'>"+record.exercises.reduce((a,e)=>a+e.sets.length,0)+" sets"+(record.complete?"":" · interrupted")+"</span></p>").join(""):"No sessions yet.";
 }
 function renderHistory(){
- $("history").innerHTML=db.sessions.length?db.sessions.map(record=>"<div class='logrow'><b>"+escapeText(record.workout)+"</b> <span class='small'>"+new Date(record.date).toLocaleDateString("en-GB")+"</span><div class='small'>"+record.exercises.map(e=>escapeText(e.name)+": "+e.sets.map(formatSet).join(", ")).join("<br>")+"</div></div>").join(""):"No workouts logged yet.";
+ $("history").innerHTML=db.sessions.length?db.sessions.map(record=>"<div class='logrow'><b>"+escapeText(record.workout)+"</b> <span class='small'>"+new Date(record.date).toLocaleDateString("en-GB")+"</span><div class='small'>"+record.exercises.map(e=>escapeText(e.name)+(e.optional?" · Extra":"")+": "+e.sets.map(set=>escapeText(formatSet(set,e.name))).join(", ")).join("<br>")+"</div></div>").join(""):"No workouts logged yet.";
  const names=[...new Set(db.sessions.flatMap(record=>record.exercises.map(e=>e.name)))];
  $("chartExercise").replaceChildren(...names.map(name=>new Option(name,name)));
  renderChart();
-}
-function renderChart(){
- const name=$("chartExercise").value;
- const setsBySession=db.sessions.slice().reverse().flatMap(record=>record.exercises.filter(e=>e.name===name).map(e=>e.sets));
- if(!setsBySession.length){$("chart").textContent="Log sets to see progress.";return}
- const timed=setsBySession[0][0].unit==="seconds";
- const anyLoaded=setsBySession.some(sets=>sets.some(set=>set.weight>0));
- const showWeight=!timed && anyLoaded;
- const unit=timed?" sec":showWeight?" kg":" reps";
- const best=setsBySession.map(sets=>Math.max(...sets.map(set=>showWeight?set.weight:set.reps)));
- $("chart").textContent=(timed?"Longest holds: ":showWeight?"Top logged set weights: ":"Most reps per set: ")+best.join(" → ")+unit;
 }
 function saveMeasurements(){db.measurements.push({date:new Date().toISOString(),weight:$("bodyweight").value,waist:$("waist").value});save();renderProgress()}
 function saveRecovery(){db.recovery.push({date:new Date().toISOString(),fatigue:$("fatigue").value,neck:$("neck").value,pain:$("pain").value,sleep:$("sleep").value});save();renderProgress()}
